@@ -4,6 +4,8 @@ import { getDb } from "@/db";
 import { queryFilteredLeads } from "@/db/queries";
 import { leads } from "@/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

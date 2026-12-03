@@ -5,6 +5,8 @@ import { settings } from "@/db/schema";
 import { assertSafePublicUrl } from "@/lib/enrichment";
 import { getConfiguredWebhookUrl, WEBHOOK_SETTING_KEY } from "@/lib/webhook";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const url = await getConfiguredWebhookUrl();

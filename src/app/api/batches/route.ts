@@ -6,6 +6,8 @@ import { getDb } from "@/db";
 import { batches, batchRows } from "@/db/schema";
 import { validateIngestPayload } from "@/lib/validation";
 
+export const dynamic = "force-dynamic";
+
 const MAX_CSV_ROWS = 200;
 
 export async function GET() {
