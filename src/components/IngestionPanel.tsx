@@ -30,7 +30,7 @@ const SAMPLE_PRESETS: SamplePreset[] = [
     tag: "Auto-Qualify",
     source: "email",
     raw_text:
-      "fwd: hi!! got your contact from a friend. we run a 40-person logistics startup called FreightPulse (freightpulse.com) and our ops team is drowning in manual whatsapp orders. can we hop on a call this week? need to fix this before Q1. - Neha, neha@freightpulse.com",
+      "fwd: hi!! got your contact from a friend. we run a 40-person ops team at Vercel (vercel.com) and we are drowning in manual inbound requests. budget around $12k, can we hop on a call this week? need to fix this before Q1. - Neha, neha@vercel.com",
   },
   {
     label: "Free Email / Incomplete",
@@ -48,11 +48,11 @@ const SAMPLE_PRESETS: SamplePreset[] = [
 ];
 
 const SAMPLE_CSV_CONTENT = `source,raw_text,external_id
-email,"Hi, I'm Aarav from Northstar Robotics (northstar.ai). Need a custom workflow integration by next month, budget $12k. Reach me at aarav@northstar.ai",crm_101
+email,"Hi, I'm Aarav from Vercel (vercel.com). Need a custom workflow integration by next month, budget $12k. Reach me at aarav@vercel.com",crm_101
 form,"BUY CHEAP FOLLOWERS NOW CLICK HERE!!!",crm_102
 dm,"looking for help with a billing bug on our account, no email attached",crm_103
 email,"",crm_104_empty_error
-form,"Hey team, interested in partnering on an enterprise deployment for Vercel (vercel.com). Contact Priya at priya@vercel.com, budget $25k.",crm_105`;
+form,"Hey, can we get pricing for an AI triage bot for our clinic? Reach me at doc.rahul99@gmail.com",crm_105`;
 
 interface IngestionPanelProps {
   originUrl: string;

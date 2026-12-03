@@ -2,7 +2,12 @@ import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import type { ExtractedLead } from "@/lib/types";
 import { ExtractedLeadSchema, normalizeExtractedLead } from "@/lib/validation";
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const FALLBACK_MODELS = [
+  PRIMARY_GEMINI_MODEL,
+  "gemini-3.5-flash",
+  "gemini-3.8-flash",
+].filter((model, index, arr) => arr.indexOf(model) === index);
 const LLM_TIMEOUT_MS = 15_000;
 
 const RESPONSE_SCHEMA: Schema = {
@@ -99,7 +104,11 @@ function extractJsonText(rawText: string): unknown {
   return JSON.parse(cleaned);
 }
 
-async function callGeminiOnce(source: string, rawText: string): Promise<ExtractedLead> {
+async function callGeminiOnce(
+  model: string,
+  source: string,
+  rawText: string
+): Promise<ExtractedLead> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured.");
@@ -113,7 +122,7 @@ async function callGeminiOnce(source: string, rawText: string): Promise<Extracte
 
   const response = await Promise.race([
     ai.models.generateContent({
-      model: GEMINI_MODEL,
+      model,
       contents: `Channel source: ${source}\n\nRaw inbound message:\n"""\n${rawText}\n"""`,
       config: {
         systemInstruction: SYSTEM_PROMPT,
@@ -131,6 +140,11 @@ async function callGeminiOnce(source: string, rawText: string): Promise<Extracte
   }
 
   const rawJson = extractJsonText(text);
+  if (rawJson && typeof rawJson === "object" && !Array.isArray(rawJson)) {
+    const obj = rawJson as Record<string, unknown>;
+    if (typeof obj.intent === "string") obj.intent = obj.intent.trim().toUpperCase();
+    if (typeof obj.urgency === "string") obj.urgency = obj.urgency.trim().toUpperCase();
+  }
   const validated = ExtractedLeadSchema.safeParse(rawJson);
   if (!validated.success) {
     throw new Error(`Schema validation failed: ${validated.error.issues.map((i) => i.message).join("; ")}`);
@@ -141,30 +155,41 @@ async function callGeminiOnce(source: string, rawText: string): Promise<Extracte
 
 /**
  * Extracts structured lead fields via Gemini with strict Zod validation,
- * one retry with backoff on transient/malformed failures, and a safe fallback
- * that never drops the lead.
+ * automatic model fallback on 404/deprecation, retry with backoff on transient
+ * failures, and a safe NEEDS_REVIEW fallback that never drops the lead.
  */
 export async function extractLeadWithLlm(
   source: string,
   rawText: string
 ): Promise<LlmExtractionOutcome> {
   let lastError = "Unknown LLM error";
-  const maxAttempts = 2;
+  let attempts = 0;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const extracted = await callGeminiOnce(source, rawText);
-      return {
-        extracted,
-        fallbackUsed: false,
-        attempts: attempt,
-        error: null,
-      };
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
-      if (attempt < maxAttempts) {
-        const isRateLimit = lastError.includes("429") || lastError.toLowerCase().includes("quota");
-        await sleep(isRateLimit ? 2000 : 600);
+  for (const model of FALLBACK_MODELS) {
+    const retriesForModel = 2;
+    for (let i = 0; i < retriesForModel; i++) {
+      attempts++;
+      try {
+        const extracted = await callGeminiOnce(model, source, rawText);
+        return {
+          extracted,
+          fallbackUsed: false,
+          attempts,
+          error: null,
+        };
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err);
+        const isNotFound =
+          lastError.includes("404") ||
+          lastError.includes("NOT_FOUND") ||
+          lastError.toLowerCase().includes("no longer available");
+        if (isNotFound) {
+          break; // Immediately try the next fallback model
+        }
+        if (i + 1 < retriesForModel) {
+          const isRateLimit = lastError.includes("429") || lastError.toLowerCase().includes("quota");
+          await sleep(isRateLimit ? 2000 : 600);
+        }
       }
     }
   }
@@ -172,7 +197,7 @@ export async function extractLeadWithLlm(
   return {
     extracted: buildFallbackExtractedLead(lastError),
     fallbackUsed: true,
-    attempts: maxAttempts,
+    attempts,
     error: lastError,
   };
 }
