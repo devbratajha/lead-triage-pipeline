@@ -4,6 +4,22 @@ import { validateIngestPayload } from "@/lib/validation";
 
 export const maxDuration = 60;
 
+export async function GET() {
+  return NextResponse.json(
+    {
+      status: "ok",
+      endpoint: "/api/ingest",
+      message: "Send a POST request with JSON { source, raw_text } to ingest a lead.",
+      example: {
+        source: "email",
+        raw_text:
+          "Hey team, I am Rohan from Vercel (vercel.com). Looking to automate invoice processing ASAP. Reach me at rohan@vercel.com",
+      },
+    },
+    { status: 200 }
+  );
+}
+
 export async function POST(request: Request) {
   let rawBody: unknown;
   try {
