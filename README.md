@@ -2,7 +2,7 @@
 
 An end-to-end B2B lead intake, LLM extraction, live DNS/HTTP enrichment, deterministic triage, human review, and outbound webhook pipeline built with **Next.js (TypeScript)**, **Neon PostgreSQL (Drizzle ORM)**, and **Google Gemini**.
 
-> **Live Application URL:** `https://YOUR-VERCEL-URL.vercel.app` *(updated right after Vercel deployment)*
+> **Live Application URL:** [https://lead-triage-pipeline-dev.vercel.app](https://lead-triage-pipeline-dev.vercel.app)
 
 ---
 
@@ -27,10 +27,8 @@ An end-to-end B2B lead intake, LLM extraction, live DNS/HTTP enrichment, determi
 
 ## Working `curl` Example (`POST /api/ingest`)
 
-Replace the domain with your live deployment URL once deployed:
-
 ```bash
-curl -X POST "https://YOUR-VERCEL-URL.vercel.app/api/ingest" \
+curl -X POST "https://lead-triage-pipeline-dev.vercel.app/api/ingest" \
   -H "Content-Type: application/json" \
   -d '{
     "source": "email",
